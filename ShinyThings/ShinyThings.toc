@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: ShinyThings
+## Notes: Makes things in the world shiny. Quest objects sparkle again, like on retail.
+## Author: triche
+## Version: 1.0.0
+## SavedVariables: ShinyThingsDB
+
+ShinyThings.lua

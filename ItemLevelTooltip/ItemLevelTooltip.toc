@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Item Level Tooltip
+## Notes: Shows an item's item level at the bottom of its tooltip.
+## Author: triche
+## Version: 1.0.0
+
+ItemLevelTooltip.lua

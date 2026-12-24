@@ -1,0 +1,305 @@
+WoWSims Forever 415a757724d43460a84c04836807abe929685cd1 (2026-12-24)
+
+Weights WoWSims publishes (hit, crit, haste and expertise are per rating point, not per 1%)
+  EXPERTISE_RATING_PER_EXPERTISE_PERCENT = 10;
+  HASTE_RATING_PER_HASTE_PERCENT = 10;
+  CRIT_RATING_PER_CRIT_PERCENT = 14;
+  HIT_RATING_PER_HIT_PERCENT = 10;
+  DODGE_RATING_PER_DODGE_PERCENT = 12;
+  PARRY_RATING_PER_PARRY_PERCENT = 15;
+  BLOCK_RATING_PER_BLOCK_PERCENT = 5;
+export const UnsealedWrathEpWeights = PresetUtils.makePresetEpWeights(
+	'Unsealed Wrath',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.4,
+			[Stat.StatAgility]: 1.79,
+			[Stat.StatIntellect]: 1.11,
+			[Stat.StatSpellDamage]: 1.46,
+			[Stat.StatHolyDamage]: 1.46,
+			[Stat.StatSpellPiercing]: 0.17,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatHitRating]: 6.726,
+			[Stat.StatCritRating]: 2.458,
+			[Stat.StatHasteRating]: 2.067,
+			[Stat.StatArmorPenetration]: 0.25,
+			[Stat.StatExpertiseRating]: 5.341,
+			[Stat.StatMP5]: 0.03,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 14.25,
+			[PseudoStat.PseudoStatMainHandWeaponSkill]: 31.7,
+			[PseudoStat.PseudoStatSchoolHitPercentHoly]: 0.393 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			[PseudoStat.PseudoStatRangedHitPercent]: 0.189 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
+		},
+	),
+);
+export const PreRaidEpWeights = PresetUtils.makePresetEpWeights(
+	'Pre-Raid BiS',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.54,
+			[Stat.StatIntellect]: 2.21,
+			[Stat.StatSpirit]: 0.28,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatHitRating]: 7.7,
+			[Stat.StatCritRating]: 2.91,
+			[Stat.StatHasteRating]: 2.52,
+			[Stat.StatExpertiseRating]: 5.02,
+			[Stat.StatArmorPenetration]: 0.39,
+			[Stat.StatSpellDamage]: 1.38,
+			[Stat.StatFireDamage]: 0.69,
+			[Stat.StatNatureDamage]: 0.69,
+			[Stat.StatSpellPiercing]: 3.09,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 14.44,
+		},
+	),
+);
+
+Arcane - level 60, pre-raid gear (12.0% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.89
+  FireDamage         0.11
+  FrostDamage        0.00
+  Intellect          0.98
+  Spirit             0.24
+  MP5                0.30
+  SpellPiercing      3.18
+  HitRating         14.80
+  CritRating         9.52
+  HasteRating        9.48
+
+Arcane - level 60, raid gear (17.1% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.89
+  FireDamage         0.11
+  FrostDamage        0.00
+  Intellect          1.12
+  Spirit             0.56
+  MP5                0.51
+  SpellPiercing      2.80
+  HitRating         13.40
+  CritRating        12.12
+  HasteRating        4.13
+
+Arcane - leveling: no raid buffs, short fight (12.0% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.89
+  FireDamage         0.11
+  FrostDamage        0.00
+  Intellect          1.22
+  Spirit             0.24
+  MP5                0.33
+  SpellPiercing      2.49
+  HitRating          7.71
+  CritRating         8.26
+  HasteRating        5.34
+
+Frost, Incinerate build - level 60, pre-raid gear (12.0% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.00
+  FireDamage         0.00
+  FrostDamage        1.00
+  Intellect          0.31
+  Spirit             0.09
+  MP5                0.27
+  SpellPiercing      2.23
+  HitRating         14.76
+  CritRating         9.69
+  HasteRating       10.98
+
+Frost, Incinerate build - level 60, raid gear (11.5% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.00
+  FireDamage         0.00
+  FrostDamage        1.00
+  Intellect          0.52
+  Spirit             0.26
+  MP5                0.72
+  SpellPiercing      2.21
+  HitRating         17.79
+  CritRating         9.73
+  HasteRating        9.66
+
+Frost, Incinerate build - leveling: no raid buffs, short fight (12.0% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.00
+  FireDamage         0.00
+  FrostDamage        1.00
+  Intellect          0.34
+  Spirit             0.06
+  MP5                0.19
+  SpellPiercing      1.77
+  HitRating         11.17
+  CritRating         8.17
+  HasteRating        9.16
+
+Frost, Arcane Meditation build - level 60, pre-raid gear (12.0% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.00
+  FireDamage         0.00
+  FrostDamage        1.00
+  Intellect          0.38
+  Spirit             0.28
+  MP5                0.43
+  SpellPiercing      2.23
+  HitRating         14.74
+  CritRating         9.71
+  HasteRating        9.61
+
+Frost, Arcane Meditation build - level 60, raid gear (11.5% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.00
+  FireDamage         0.00
+  FrostDamage        1.00
+  Intellect          0.54
+  Spirit             0.54
+  MP5                0.79
+  SpellPiercing      2.19
+  HitRating         17.77
+  CritRating         9.70
+  HasteRating        9.49
+
+Frost, Arcane Meditation build - leveling: no raid buffs, short fight (12.0% hit before adjusting)
+  SpellDamage        1.00
+  ArcaneDamage       0.00
+  FireDamage         0.00
+  FrostDamage        1.00
+  Intellect          0.66
+  Spirit             0.30
+  MP5                0.49
+  SpellPiercing      1.75
+  HitRating         11.06
+  CritRating         8.13
+  HasteRating        7.53
+
+Retribution, Unsealed Wrath build - level 60 (8.4% hit, 6.6% expertise before adjusting)
+                   below caps  past caps
+  AttackPower            1.00       1.00
+  Strength               2.40       2.40
+  Agility                1.80       1.79
+  Intellect              1.11       1.10
+  Spirit                 0.00       0.00
+  MP5                    0.02       0.02
+  SpellDamage            1.47       1.45
+  HolyDamage             1.47       1.45
+  FireDamage             0.00       0.00
+  NatureDamage           0.00       0.00
+  SpellPiercing          0.17       0.18
+  ArmorPenetration       0.25       0.25
+  HitRating             68.46       5.15
+  ExpertiseRating       54.47       0.00
+  CritRating            34.76      34.35
+  HasteRating           23.82
+  MeleeCrit             30.98      30.58
+  SpellCrit              2.29       2.26
+  WeaponDps             14.22      14.21
+
+Retribution, Unsealed Wrath build - leveling: no buffs or consumables, short fight (8.4% hit, 6.6% expertise before adjusting)
+                   below caps  past caps
+  AttackPower            1.00       1.00
+  Strength               2.20       2.20
+  Agility                1.71       1.66
+  Intellect              6.86       6.39
+  Spirit                 0.02       0.00
+  MP5                    0.60       0.15
+  SpellDamage            1.85       1.80
+  HolyDamage             1.85       1.80
+  FireDamage             0.00       0.00
+  NatureDamage           0.00       0.00
+  SpellPiercing          0.17       0.18
+  ArmorPenetration       0.10       0.10
+  HitRating             52.15       4.77
+  ExpertiseRating       41.41       0.00
+  CritRating            37.83      36.15
+  HasteRating           21.25
+  MeleeCrit             34.38      33.21
+  SpellCrit              2.64       2.49
+  WeaponDps             14.34      14.33
+
+Enhancement - level 60 (7.9% hit, 3.9% expertise before adjusting)
+                   below caps  past caps
+  AttackPower            1.00       1.00
+  Strength               2.20       2.20
+  Agility                1.62       1.55
+  Intellect              2.25       2.19
+  Spirit                 0.09       0.06
+  MP5                    0.37       0.23
+  SpellDamage            1.47       1.45
+  HolyDamage             0.00       0.00
+  FireDamage             0.50       0.48
+  NatureDamage           0.97       0.97
+  SpellPiercing          4.98       3.83
+  ArmorPenetration       0.42       0.42
+  HitRating             78.49       0.00
+  ExpertiseRating       54.09       0.00
+  CritRating            43.78      43.07
+  HasteRating           27.00
+  MeleeCrit             28.84      28.41
+  SpellCrit             15.24      14.77
+  WeaponDps             14.26      14.26
+
+Enhancement - leveling: no buffs or consumables, short fight (7.9% hit, 3.9% expertise before adjusting)
+                   below caps  past caps
+  AttackPower            1.00       1.00
+  Strength               2.00       2.00
+  Agility                1.63       1.65
+  Intellect              6.20       6.03
+  Spirit                 0.63       0.63
+  MP5                    3.46       3.33
+  SpellDamage            1.77       1.76
+  HolyDamage             0.00       0.00
+  FireDamage             0.56       0.54
+  NatureDamage           1.21       1.22
+  SpellPiercing          4.82       3.72
+  ArmorPenetration       0.22       0.23
+  HitRating             72.15       0.00
+  ExpertiseRating       49.47       0.00
+  CritRating            47.75      47.67
+  HasteRating           21.48
+  MeleeCrit             32.47      32.59
+  SpellCrit             15.23      14.97
+  WeaponDps             14.26      14.25
+
+60 second fight: 1284 healing per second, 0 seconds out of mana
+  HealingPower       1.00
+  Intellect          0.05
+  Spirit             0.00
+  MP5                0.00
+  CritRating         2.83
+  HasteRating       14.57
+
+120 second fight: 1307 healing per second, 0 seconds out of mana
+  HealingPower       1.00
+  Intellect          0.08
+  Spirit             0.02
+  MP5                0.03
+  CritRating         2.85
+  HasteRating       14.14
+
+180 second fight: 1322 healing per second, 0 seconds out of mana
+  HealingPower       1.00
+  Intellect          0.07
+  Spirit             0.01
+  MP5                0.01
+  CritRating         2.80
+  HasteRating       12.68
+
+240 second fight: 1300 healing per second, 5 seconds out of mana
+  HealingPower       1.00
+  Intellect          1.07
+  Spirit             0.79
+  MP5                1.62
+  CritRating        11.34
+  HasteRating        0.33
+
+300 second fight: 1209 healing per second, 27 seconds out of mana
+  HealingPower       1.00
+  Intellect          1.24
+  Spirit             1.07
+  MP5                2.24
+  CritRating        14.11
+  HasteRating        1.13
