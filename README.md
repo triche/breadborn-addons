@@ -11,7 +11,11 @@ Four small, independent addons for World of Warcraft: Forever. Install any or al
 
 ## Installing
 
-Copy the folders of the addons you want into your WoW: Forever client's `Interface/AddOns` folder, keeping the folder names as they are. Then restart the game.
+On macOS, run `./install.sh` to copy every addon in this repo into the game. It asks before overwriting any you already have; overwriting replaces the addon's whole folder. If the game isn't in `/Applications/World of Warcraft`, give it your AddOns folder: `./install.sh "/path/to/_forever_/Interface/AddOns"`.
+
+To install by hand, or only some of them, copy the addon folders into `_forever_/Interface/AddOns`, keeping the folder names as they are.
+
+Restart the game after installing a new addon, or one whose `.toc` file changed. For other updates, `/reload` is enough.
 
 ## CraftingThresholds
 
