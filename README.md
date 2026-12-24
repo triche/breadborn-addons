@@ -66,6 +66,12 @@ Both options are also in the game's addon settings. After turning sparkles off, 
 
 ShinyThings works by changing game settings. It puts your original ones back when you log out.
 
+## Game client versions
+
+Every addon's `.toc` file lists the current WoW: Forever live client, plus the beta client while it's ahead. After a patch, run `python3 tools/update_interface.py` to update them all from Blizzard's version service.
+
+This only stops the game from marking the addons as out of date. It doesn't test them against the new client.
+
 ## License
 
 [MIT](LICENSE)

@@ -1,0 +1,14 @@
+# macOS and Windows
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# Packaged addons
+*.zip

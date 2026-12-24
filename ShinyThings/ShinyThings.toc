@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: ShinyThings
 ## Notes: Makes things in the world shiny. Quest objects sparkle again, like on retail.
 ## Author: triche
