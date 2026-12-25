@@ -1,6 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Crafting Thresholds
 ## Notes: Shows the skill levels where a recipe turns yellow, green and gray when you hover it in the Professions window.
+## IconTexture: Interface\Icons\Trade_BlackSmithing
 ## Author: triche
 ## Version: 1.0.0
 

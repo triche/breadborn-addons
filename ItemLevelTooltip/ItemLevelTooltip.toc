@@ -1,6 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Item Level Tooltip
 ## Notes: Shows an item's item level at the bottom of its tooltip.
+## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
 ## Author: triche
 ## Version: 1.0.0
 

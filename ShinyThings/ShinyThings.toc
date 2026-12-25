@@ -1,6 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: ShinyThings
 ## Notes: Makes things in the world shiny. Quest objects sparkle again, like on retail.
+## IconTexture: Interface\Icons\INV_Misc_Gem_Diamond_01
 ## Author: triche
 ## Version: 1.0.0
 ## SavedVariables: ShinyThingsDB

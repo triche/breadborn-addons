@@ -1,6 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Quality Rating
 ## Notes: Rates items for your class and specialization in their tooltips, and compares them with what you have equipped.
+## IconTexture: Interface\Icons\INV_Sword_27
 ## Author: triche
 ## Version: 1.0.0
 ## SavedVariablesPerCharacter: QualityRatingCharDB
