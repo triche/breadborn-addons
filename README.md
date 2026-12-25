@@ -11,7 +11,12 @@ Four small, independent addons for World of Warcraft: Forever. Install any or al
 
 ## Installing
 
-On macOS, run `./install.sh` to copy every addon in this repo into the game. It asks before overwriting any you already have; overwriting replaces the addon's whole folder. If the game isn't in `/Applications/World of Warcraft`, give it your AddOns folder: `./install.sh "/path/to/_forever_/Interface/AddOns"`.
+The install script copies every addon in this repo into the game. It asks before overwriting any you already have; overwriting replaces the addon's whole folder. Run it from the repo's folder:
+
+- **macOS:** `./install.sh`
+- **Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1`
+
+If the game isn't in the default location, add your AddOns folder in quotes to the end of the command, such as `"D:\Games\World of Warcraft\_forever_\Interface\AddOns"`.
 
 To install by hand, or only some of them, copy the addon folders into `_forever_/Interface/AddOns`, keeping the folder names as they are.
 
