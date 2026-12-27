@@ -8,7 +8,7 @@ local folder = arg[0]:match("^(.*)tools/[^/]*$") or "../"
 
 -- The fake game ----------------------------------------------------------------
 
-local game, chat, ns
+local game, ns
 
 local function Names()
     return setmetatable({}, { __index = function(_, name) return name end })
@@ -17,14 +17,19 @@ Enum = setmetatable({}, { __index = function(enums, name)
     enums[name] = Names()
     return enums[name]
 end })
-SlashCmdList = {}
+function CopyTable(source)
+    local copy = {}
+    for key, value in pairs(source) do
+        copy[key] = value
+    end
+    return copy
+end
 
 function GetTime() return game.time end
 function debugprofilestop() return game.workMs end
 function UnitLevel() return 20 end
 function UnitClass() return "Shaman", "SHAMAN" end
 function strtrim(text) return text:match("^%s*(.-)%s*$") end
-function print(text) chat[#chat + 1] = text end
 function hooksecurefunc(owner, name, hook)
     local original = owner[name]
     owner[name] = function(...)
@@ -35,6 +40,7 @@ end
 function CreateFrame()
     local frame = { events = {}, scripts = {}, shown = true }
     function frame:RegisterEvent(event) self.events[event] = true end
+    function frame:UnregisterEvent(event) self.events[event] = nil end
     function frame:SetScript(name, script) self.scripts[name] = script end
     function frame:Show() self.shown = true end
     function frame:Hide() self.shown = false end
@@ -127,7 +133,7 @@ local function Auction(price, rated)
 end
 
 local function Reset()
-    nextID, chat = 0, {}
+    nextID = 0
     game = {
         time = 100, workMs = 0, readyAt = 0, requests = 0, pageSize = 3,
         frames = {}, timers = {}, sent = {}, auctions = {}, rated = {},
@@ -371,7 +377,7 @@ function tests.groups_by_slot_and_sorts_best_first()
         Auction(5, { rating = 3, worn = 0, percent = "none", emptySlot = true, equipLoc = "INVTYPE_FINGER" }),
         Auction(6, { rating = 10.5, percent = 5, equipLoc = "INVTYPE_CHEST" }),
     }
-    local groups = Scan().results:GetGroups(10)
+    local groups = Scan().results:GetGroups({ minPercent = 10, maxLevel = 20 })
     local text = ""
     for _, group in ipairs(groups) do
         text = text .. group.slot.key
@@ -383,13 +389,17 @@ function tests.groups_by_slot_and_sorts_best_first()
     Equal(text, "head 2 4 1; chest 3; finger 5; ", "groups")
 end
 
-local function Filters(slotKey)
-    local wanted
+local function SlotByKey(key)
     for _, slot in ipairs(ns.SLOTS) do
-        wanted = slot.key == slotKey and slot or wanted
+        if slot.key == key then
+            return slot
+        end
     end
+end
+
+local function Filters(slotKey)
     local parts = {}
-    for i, filter in ipairs(ns.BuildQuery(wanted, 20).itemClassFilters) do
+    for i, filter in ipairs(ns.BuildQuery(slotKey and SlotByKey(slotKey), 20).itemClassFilters) do
         parts[i] = filter.subClassID .. (filter.inventoryType and "/" .. filter.inventoryType:match("Index(.*)Type") or "")
     end
     return table.concat(parts, " ")
@@ -407,28 +417,166 @@ function tests.asks_only_for_types_the_character_has_learned()
     Equal(#ns.BuildQuery(nil, 20).itemClassFilters, 22, "filters when nothing is reported as learned")
 end
 
-function tests.slash_command()
-    game.auctions = {
-        Auction(15000, { equipLoc = "INVTYPE_FINGER" }),
-        Auction(25000, { equipLoc = "INVTYPE_FINGER", rating = 10.9, percent = 9 }),
-        Auction(25001, { equipLoc = "INVTYPE_FINGER" }),
-    }
-    SlashCmdList.UPGRADEFINDER("2g 50s 10% +3 Finger")
+-- The prices listed for the current settings, in order, then the status line and the message for an empty list.
+local function Shown()
+    local prices = {}
+    for _, group in ipairs(ns.GetGroups()) do
+        for _, upgrade in ipairs(group.upgrades) do
+            prices[#prices + 1] = upgrade.price
+        end
+    end
+    return table.concat(prices, " "), ns.GetStatus()
+end
+
+local function Contains(text, wanted)
+    if not tostring(text):find(wanted, 1, true) then
+        error(("expected %q in %q"):format(wanted, tostring(text)), 2)
+    end
+end
+
+function tests.scans_with_the_settings()
+    List(10, 20, 30, 40)
+    ns.SetSetting("maxPrice", 20)
+    ns.SetSetting("levelsAhead", 3)
+    ns.SetSetting("slot", "head")
+    ns.Scan()
+    assert(ns.IsScanning())
     Run(10)
+    assert(not ns.IsScanning())
     Equal(game.query.maxLevel, 23, "level")
-    Equal(#game.query.itemClassFilters, 1, "filters")
-    local text = table.concat(chat, "\n")
-    assert(text:find("[Item 1]|h  20.0 (+100.0%)  1g 50s  level 10", 1, true), text)
-    assert(text:find("1 upgrades from 2 items", 1, true), text)
+    Equal(#game.query.itemClassFilters, 3, "filters")
+    local prices, status, message = Shown()
+    Equal(prices, "10 20", "prices")
+    Equal(status, "Rating for Enhancement. 2 upgrades from 2 items.", "status")
+    Equal(message, nil, "message")
+end
 
-    chat = {}
-    SlashCmdList.UPGRADEFINDER("banana")
-    assert(chat[1]:find("Try /uf"), chat[1])
+function tests.changing_settings_filters_without_a_new_scan()
+    game.auctions = {
+        Auction(10, { rating = 11, percent = 10 }),
+        Auction(20, { rating = 15, percent = 50 }),
+        Auction(30, { rating = 20, percent = 100, equipLoc = "INVTYPE_FINGER" }),
+    }
+    ns.SetSetting("maxPrice", 30)
+    ns.Scan()
+    Run(10)
+    local requests = game.requests
+    Equal((Shown()), "20 10 30", "all")
 
+    ns.SetSetting("minPercent", 50)
+    local prices, status = Shown()
+    Equal(prices, "20 30", "minimum upgrade")
+    Equal(status, "Rating for Enhancement. 2 upgrades from 3 items.", "status")
+    ns.SetSetting("maxPrice", 20)
+    Equal((Shown()), "20", "lower price")
+    ns.SetSetting("maxPrice", 30)
+    ns.SetSetting("slot", "finger")
+    Equal((Shown()), "30", "one slot")
+    Equal(game.requests, requests, "requests")
+end
+
+function tests.says_when_the_settings_need_a_new_scan()
+    List(10)
+    ns.SetSetting("maxPrice", 30)
+    ns.SetSetting("slot", "head")
+    ns.Scan()
+    Run(10)
+    for _, change in ipairs({ { "maxPrice", 31, 30 }, { "maxPrice", 0, 30 }, { "levelsAhead", 1, 0 }, { "slot", "all", "head" } }) do
+        assert(not ns.GetStatus():find("Scan again"), change[1])
+        ns.SetSetting(change[1], change[2])
+        Contains(ns.GetStatus(), "Scan again")
+        ns.SetSetting(change[1], change[3])
+    end
+end
+
+function tests.hides_items_above_the_level_setting()
+    List(10)
+    C_AuctionHouse.GetItemKeyRequiredLevel = function() return 22 end
+    ns.SetSetting("levelsAhead", 2)
+    ns.Scan()
+    Run(10)
+    Equal((Shown()), "10", "2 levels ahead")
+    ns.SetSetting("levelsAhead", 1)
+    Equal((Shown()), "", "1 level ahead")
+end
+
+function tests.stop_keeps_what_was_found()
+    List(1, 2, 3, 4)
+    ns.Scan()
+    Run(0.7)
+    ns.StopScanning()
+    assert(not ns.IsScanning())
+    local prices, status = Shown()
+    Equal(prices, "1 2 3", "prices")
+    Contains(status, "Incomplete: you stopped it")
+    Run(10)
+    Equal((Shown()), "1 2 3", "prices later")
+end
+
+function tests.can_stop_while_items_are_loading()
+    List(1, 2)
+    game.loaded = function(itemID) return itemID == 1 end
+    ns.Scan()
+    Run(1)
+    assert(ns.IsScanning())
+    ns.StopScanning()
+    Contains(ns.GetStatus(), "Incomplete")
+    ns.Scan()
+    Run(20)
+    Contains(ns.GetStatus(), "Skipped 1 item ")
+end
+
+function tests.forgets_the_scan_when_the_auction_house_closes()
+    List(1, 2, 3, 4)
+    ns.Scan()
+    Run(0.7)
+    Fire("AUCTION_HOUSE_CLOSED")
+    Equal((Shown()), "", "prices")
+    ns.Scan()
+    assert(not ns.IsScanning(), "scanned while closed")
+    Fire("AUCTION_HOUSE_SHOW")
+    ns.Scan()
+    Run(10)
+    Equal((Shown()), "1 2 3 4", "prices after reopening")
+end
+
+function tests.says_when_ratings_are_out_of_date()
+    List(1)
+    ns.Scan()
+    Run(10)
+    Fire("PLAYER_EQUIPMENT_CHANGED")
+    Contains(ns.GetStatus(), "changed gear")
+    ns.Scan()
+    Run(10)
+    assert(not ns.GetStatus():find("changed gear"))
+    QualityRatingAPI.GetSpec = function() return "restoration", "Restoration" end
+    Contains(ns.GetStatus(), "changed gear")
+end
+
+function tests.explains_an_empty_list()
+    local _, _, message = Shown()
+    Contains(message, "Press Scan")
+    ns.Scan()
+    Run(10)
+    _, _, message = Shown()
+    Contains(message, "No upgrades found")
+    QualityRatingAPI.GetSpec = function() end
     QualityRatingAPI.NewRater = function() end
-    chat = {}
-    SlashCmdList.UPGRADEFINDER("")
-    assert(chat[1]:find("/qr"), chat[1])
+    _, _, message = Shown()
+    Contains(message, "/qr")
+    ns.Scan()
+    assert(not ns.IsScanning())
+end
+
+function tests.remembers_settings()
+    UpgradeFinderCharDB = { maxPrice = 500 }
+    Fire("ADDON_LOADED", "SomethingElse")
+    Equal(ns.settings.maxPrice, 0, "before loading")
+    Fire("ADDON_LOADED", "UpgradeFinder")
+    Equal(ns.settings.maxPrice, 500, "saved price")
+    Equal(ns.settings.slot, "all", "default slot")
+    ns.SetSetting("minPercent", 15)
+    Equal(UpgradeFinderCharDB.minPercent, 15, "saved percent")
 end
 
 local names, failures = {}, 0

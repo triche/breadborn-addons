@@ -5,8 +5,13 @@
 ## Author: triche
 ## Version: 1.0.0
 ## Dependencies: QualityRating
+## SavedVariablesPerCharacter: UpgradeFinderCharDB
+
+Libs\LibStub\LibStub.lua
+Libs\LibAHTab\LibAHTab.lua
 
 Query.lua
 Scan.lua
 Results.lua
 Core.lua
+Tab.lua

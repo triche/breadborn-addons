@@ -10,7 +10,7 @@ local MIN_CHANGE = 0.05 -- Quality Rating's tooltips show anything smaller as no
 local Results = {}
 Results.__index = Results
 
--- slot, or nil for all of them. maxPrice can be nil. onDone(results) is called once everything has been rated.
+-- slot, or nil for all of them. maxPrice can be nil. onDone(results) is called once, when everything has been rated.
 function ns.NewResults(rater, slot, maxPrice, onDone)
     local self = setmetatable({
         rater = rater, slot = slot, maxPrice = maxPrice, onDone = onDone,
@@ -33,6 +33,17 @@ end
 -- No more rows are coming. `problem` says why the scan ended early, if it did.
 function Results:Close(problem)
     self.closed, self.problem = true, problem
+end
+
+function Results:Finish()
+    self.frame:SetScript("OnUpdate", nil)
+    self.onDone(self)
+end
+
+-- Finishes now, with what's been rated so far.
+function Results:Stop()
+    self.problem = self.problem or "you stopped it"
+    self:Finish()
 end
 
 -- Returns false if the game hasn't loaded the item yet.
@@ -59,7 +70,7 @@ function Results:Rate(row, slot)
         row = row,
         slot = slot,
         link = link,
-        name = info.itemName,
+        name = link:match("|h%[(.-)%]|h"),
         quality = info.quality,
         icon = info.iconFileID,
         level = C_AuctionHouse.GetItemKeyRequiredLevel(key) or 0,
@@ -115,8 +126,7 @@ function Results:Work()
     end
 
     if self.closed and not self.queue[self.nextRow] and #self.loading == 0 then
-        self.frame:SetScript("OnUpdate", nil)
-        self.onDone(self)
+        self:Finish()
     end
 end
 
@@ -133,12 +143,19 @@ local function BetterUpgrade(a, b)
     return a.name < b.name
 end
 
--- The upgrades that improve on the worn gear by at least minPercent, as a list of { slot, upgrades }, best first in each.
--- Those with no percentage are always included.
-function Results:GetGroups(minPercent)
+local function Matches(upgrade, filter)
+    return (not upgrade.percent or upgrade.percent >= filter.minPercent)
+        and (not filter.maxPrice or upgrade.price <= filter.maxPrice)
+        and upgrade.level <= filter.maxLevel
+        and (not filter.slot or upgrade.slot == filter.slot)
+end
+
+-- The upgrades that match `filter`, as a list of { slot, upgrades }, best first in each. minPercent doesn't apply to those
+-- with no percentage. `filter` has minPercent, maxLevel and, optionally, maxPrice and slot.
+function Results:GetGroups(filter)
     local bySlot = {}
     for _, upgrade in ipairs(self.upgrades) do
-        if not upgrade.percent or upgrade.percent >= minPercent then
+        if Matches(upgrade, filter) then
             local key = upgrade.slot.key
             bySlot[key] = bySlot[key] or {}
             table.insert(bySlot[key], upgrade)
