@@ -93,19 +93,25 @@ local function IsRed(color)
     return r > 0.9 and g < 0.2 and b < 0.2
 end
 
--- Returns { stats, equipLoc, unusable, unrated }, or nil if it isn't gear or the game hasn't loaded it yet.
+local NOT_GEAR, LOADING = "not gear", "loading"
+
+-- Returns { stats, equipLoc, unusable, unmetRequirement, unrated }, or nil and why: NOT_GEAR, or LOADING if the game
+-- hasn't loaded it yet.
 local function ReadItem(link)
     local baseLink = GetBaseLink(link)
     if not baseLink then
-        return nil
+        return nil, NOT_GEAR
     end
     local _, _, _, equipLoc = C_Item.GetItemInfoInstant(baseLink)
-    if not SLOTS[equipLoc] or not C_Item.IsItemDataCachedByID(baseLink) then
-        return nil
+    if not SLOTS[equipLoc] then
+        return nil, NOT_GEAR
+    end
+    if not C_Item.IsItemDataCachedByID(baseLink) then
+        return nil, LOADING
     end
     local data = C_TooltipInfo.GetHyperlink(baseLink)
     if not data or not data.lines then
-        return nil
+        return nil, LOADING
     end
 
     local item = { stats = {}, equipLoc = equipLoc }
@@ -117,8 +123,12 @@ local function ReadItem(link)
                     item.unrated = true
                 end
             end
-            if left:find("^Classes:") and IsRed(line.leftColor) then
-                item.unusable = true
+            if IsRed(line.leftColor) then
+                if left:find("^Classes:") then
+                    item.unusable = true
+                elseif left:find("^Requires ") and not left:find("^Requires Level") then
+                    item.unmetRequirement = true
+                end
             end
         end
         -- The armor or weapon type is red when the character can't use it.
@@ -182,15 +192,37 @@ local function GetOthers(profile, wornStats)
     return others
 end
 
-local function GetEquipLoc(slot)
-    local link = GetInventoryItemLink("player", slot)
+-- Rates items against what the character is wearing. Worn items are read when first needed and then kept, so rating many
+-- items with one rater is cheap. Make a new one when the gear, level or spec may have changed.
+local Rater = {}
+Rater.__index = Rater
+
+local function NewRater(spec)
+    local level = UnitLevel("player")
+    return setmetatable({
+        level = level,
+        profile = level < ns.MAX_LEVEL and spec.leveling or spec.max,
+        links = {},
+        worn = {},
+    }, Rater)
+end
+
+function Rater:GetWornLink(slot)
+    if self.links[slot] == nil then
+        self.links[slot] = GetInventoryItemLink("player", slot) or false
+    end
+    return self.links[slot] or nil
+end
+
+function Rater:GetWornEquipLoc(slot)
+    local link = self:GetWornLink(slot)
     if link then
         return (select(4, C_Item.GetItemInfoInstant(link)))
     end
 end
 
 -- The sets of slots this item could go in. Each lists every slot the item would empty.
-local function GetSlotChoices(equipLoc)
+function Rater:GetSlotChoices(equipLoc)
     if equipLoc == "INVTYPE_2HWEAPON" then
         return { { MAIN_HAND, OFF_HAND } }
     end
@@ -200,10 +232,10 @@ local function GetSlotChoices(equipLoc)
         if slot == OFF_HAND then
             if equipLoc == "INVTYPE_WEAPON" then
                 -- Only offer the off hand to someone who is already dual wielding.
-                local worn = GetEquipLoc(OFF_HAND)
+                local worn = self:GetWornEquipLoc(OFF_HAND)
                 allowed = worn == "INVTYPE_WEAPON" or worn == "INVTYPE_WEAPONOFFHAND"
             else
-                allowed = GetEquipLoc(MAIN_HAND) ~= "INVTYPE_2HWEAPON"
+                allowed = self:GetWornEquipLoc(MAIN_HAND) ~= "INVTYPE_2HWEAPON"
             end
         end
         if allowed then
@@ -213,12 +245,17 @@ local function GetSlotChoices(equipLoc)
     return choices
 end
 
--- Total stats worn in the slots, or nil if one of the items isn't loaded yet.
-local function GetWornStats(slots)
-    local total = {}
+-- What's worn in the slots: { rating, others, empty }, or nil if one of the items isn't loaded yet.
+function Rater:GetWorn(slots)
+    local key = table.concat(slots, "+")
+    if self.worn[key] then
+        return self.worn[key]
+    end
+    local total, empty = {}, true
     for _, slot in ipairs(slots) do
-        local link = GetInventoryItemLink("player", slot)
+        local link = self:GetWornLink(slot)
         if link then
+            empty = false
             local item = ReadItem(link)
             if not item then
                 return nil
@@ -228,12 +265,14 @@ local function GetWornStats(slots)
             end
         end
     end
-    return total
+    local others = GetOthers(self.profile, total)
+    self.worn[key] = { rating = Rate(total, self.profile, self.level, others), others = others, empty = empty }
+    return self.worn[key]
 end
 
-local function IsEquipped(link, guid, equipLoc)
+function Rater:IsEquipped(link, guid, equipLoc)
     for _, slot in ipairs(SLOTS[equipLoc]) do
-        local worn = GetInventoryItemLink("player", slot)
+        local worn = self:GetWornLink(slot)
         if worn then
             if guid then
                 if C_Item.GetItemGUID(ItemLocation:CreateFromEquipmentSlot(slot)) == guid then
@@ -247,43 +286,97 @@ local function IsEquipped(link, guid, equipLoc)
     return false
 end
 
--- Returns the item's rating and what it's compared with: the rating of the worn item it would best replace,
--- "equipped" if it's worn itself, or nil if there's nothing to compare.
-local function GetRating(link, guid, item, spec)
-    local level = UnitLevel("player")
-    local profile = level < ns.MAX_LEVEL and spec.leveling or spec.max
-
-    if IsEquipped(link, guid, item.equipLoc) then
-        return Rate(item.stats, profile, level, GetOthers(profile, item.stats)), "equipped"
+-- Compares with the worn item it would best replace. Returns:
+--   rating      the item's own rating
+--   equipped    true if it's worn itself; the fields below are then left out
+--   worn        the rating of what it would replace, or nil if there's nothing to compare it with: it can't be worn
+--               alongside the current gear (an off-hand with a two-hander), or see `wornLoading`
+--   percent     how much better it is, or nil if `worn` is nil or about 0
+--   emptySlot   true if it would replace nothing
+--   wornLoading true if the game hasn't loaded a worn item it should be compared with
+function Rater:Compare(link, guid, item)
+    local profile, level = self.profile, self.level
+    if self:IsEquipped(link, guid, item.equipLoc) then
+        return { rating = Rate(item.stats, profile, level, GetOthers(profile, item.stats)), equipped = true }
     end
 
-    local bestRating, bestWorn
-    for _, slots in ipairs(GetSlotChoices(item.equipLoc)) do
-        local wornStats = GetWornStats(slots)
-        if wornStats then
-            local others = GetOthers(profile, wornStats)
-            local rating, worn = Rate(item.stats, profile, level, others), Rate(wornStats, profile, level, others)
-            if not bestRating or rating - worn > bestRating - bestWorn then
-                bestRating, bestWorn = rating, worn
+    local result, wornLoading
+    for _, slots in ipairs(self:GetSlotChoices(item.equipLoc)) do
+        local worn = self:GetWorn(slots)
+        if worn then
+            local rating = Rate(item.stats, profile, level, worn.others)
+            if not result or rating - worn.rating > result.rating - result.worn then
+                result = { rating = rating, worn = worn.rating, emptySlot = worn.empty }
             end
+        else
+            wornLoading = true
         end
     end
-    if bestRating then
-        return bestRating, bestWorn
+    result = result or { rating = Rate(item.stats, profile, level, GetOthers(profile, {})) }
+    result.wornLoading = wornLoading
+    if result.worn and result.worn >= 0.05 then
+        result.percent = (result.rating - result.worn) / result.worn * 100
     end
-    return Rate(item.stats, profile, level, GetOthers(profile, {})), nil
+    return result
 end
 
-local function FormatChange(rating, worn)
-    if worn == "equipped" then
+local function FormatChange(result)
+    if result.equipped then
         return ("|c%s(equipped)|r"):format(SAME_COLOR)
     end
-    local change = rating - worn
+    local change = result.rating - result.worn
     local color = (change > 0.05 and UPGRADE_COLOR) or (change < -0.05 and DOWNGRADE_COLOR) or SAME_COLOR
-    if worn < 0.05 then
-        return ("|c%s(%+.1f)|r"):format(color, change)
+    if result.percent then
+        return ("|c%s(%+.1f%%)|r"):format(color, result.percent)
     end
-    return ("|c%s(%+.1f%%)|r"):format(color, change / worn * 100)
+    return ("|c%s(%+.1f)|r"):format(color, change)
+end
+
+-- For other addons -------------------------------------------------------------
+
+-- Everything else in this addon is private and may change. Add to this, but don't change what's here.
+QualityRatingAPI = { version = 1 }
+
+-- The key and name of the spec the player chose, or nil if ratings are off or their class has none.
+function QualityRatingAPI.GetSpec()
+    local spec = GetSelectedSpec()
+    if spec then
+        return spec.key, spec.name
+    end
+end
+
+-- Returns an object to rate items with, or nil if there's no spec. It remembers the worn gear, so make a new one for each
+-- batch of items.
+--
+-- rater:Rate(link) returns nil and "not gear" or "loading" (try again shortly), or a table with the fields described at
+-- Rater:Compare, plus:
+--   equipLoc          such as "INVTYPE_HEAD"
+--   unusable          the character can't use this armor or weapon type, or is the wrong class
+--   unmetRequirement  it needs something else they lack, such as a profession. Doesn't include the required level.
+--   unrated           it has effects the rating doesn't count
+function QualityRatingAPI.NewRater()
+    local spec = GetSelectedSpec()
+    if not spec then
+        return nil
+    end
+    local rater = NewRater(spec)
+    return {
+        Rate = function(_, link)
+            local item, problem = ReadItem(link)
+            if not item then
+                return nil, problem
+            end
+            local result = rater:Compare(link, nil, item)
+            if result.wornLoading then
+                return nil, LOADING
+            end
+            result.equipLoc = item.equipLoc
+            result.unusable = item.unusable
+            result.unmetRequirement = item.unmetRequirement
+            result.unrated = item.unrated
+            return result
+        end,
+    }
 end
 
 -- Tooltip ----------------------------------------------------------------------
@@ -316,10 +409,10 @@ local function OnTooltipItem(tooltip, data)
     if IsSecret(guid) then
         guid = nil
     end
-    local rating, worn = GetRating(link, guid, item, spec)
-    local text = ("%.1f"):format(rating)
-    if worn then
-        text = text .. " " .. FormatChange(rating, worn)
+    local result = NewRater(spec):Compare(link, guid, item)
+    local text = ("%.1f"):format(result.rating)
+    if result.equipped or result.worn then
+        text = text .. " " .. FormatChange(result)
     end
     tooltip:AddDoubleLine(("Quality (%s)"):format(spec.name), text, LABEL_R, LABEL_G, LABEL_B, VALUE_R, VALUE_G, VALUE_B)
     if item.unrated then
