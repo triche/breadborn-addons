@@ -1,0 +1,12 @@
+## Interface: 16001, 16002
+## Title: UpgradeFinder
+## Notes: Searches the auction house for gear that Quality Rating rates higher than what you have equipped.
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## Author: triche
+## Version: 1.0.0
+## Dependencies: QualityRating
+
+Query.lua
+Scan.lua
+Results.lua
+Core.lua
