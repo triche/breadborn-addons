@@ -101,7 +101,12 @@ local function NewAuctionHouse()
                 return { itemName = "Item " .. key.itemID, quality = 2, iconFileID = 1 }
             end
         end,
-        GetItemKeySampleLink = function(key) return game.loaded(key.itemID) and "link:" .. key.itemID or nil end,
+        GetItemKeySampleLink = function(key)
+            if game.loaded(key.itemID) then
+                local name = game.time >= game.namesReadyAt and "Item " .. key.itemID or ""
+                return ("|Hitem:%d|h[%s]|h"):format(key.itemID, name)
+            end
+        end,
         GetItemKeyRequiredLevel = function() return 10 end,
     }
 end
@@ -129,6 +134,7 @@ local function Reset()
         known = { [9078] = true, [9077] = true, [9116] = true, [198] = true, [227] = true },
         loaded = function() return true end,
         ratingReadyAt = 0,
+        namesReadyAt = 0,
     }
     C_AuctionHouse = NewAuctionHouse()
     C_SpellBook = { IsSpellKnown = function(spellID) return game.known[spellID] or false end }
@@ -318,6 +324,17 @@ function tests.waits_for_quality_rating_to_be_ready()
     Equal(outcome.results.numSkipped, 0, "skipped")
 end
 
+-- The game can hand out a link reading "[]" just before the item's name loads.
+function tests.waits_for_item_names()
+    List(1, 2)
+    game.namesReadyAt = game.time + 1
+    local results = Scan().results
+    Equal(#results.upgrades, 2, "upgrades")
+    for _, upgrade in ipairs(results.upgrades) do
+        assert(upgrade.link:find("[Item ", 1, true), upgrade.link)
+    end
+end
+
 function tests.rates_many_items_without_stuttering()
     game.pageSize = 500
     for i = 1, 1200 do
@@ -401,7 +418,7 @@ function tests.slash_command()
     Equal(game.query.maxLevel, 23, "level")
     Equal(#game.query.itemClassFilters, 1, "filters")
     local text = table.concat(chat, "\n")
-    assert(text:find("link:1  20.0 (+100.0%)  1g 50s  level 10", 1, true), text)
+    assert(text:find("[Item 1]|h  20.0 (+100.0%)  1g 50s  level 10", 1, true), text)
     assert(text:find("1 upgrades from 2 items", 1, true), text)
 
     chat = {}

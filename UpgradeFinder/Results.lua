@@ -41,7 +41,8 @@ function Results:Rate(row, slot)
     local info = C_AuctionHouse.GetItemKeyInfo(key)
     -- The item's ID alone wouldn't include the stats of a random ending ("of the Eagle").
     local link = C_AuctionHouse.GetItemKeySampleLink(key)
-    if not info or not link then
+    -- Just before an item's name loads, its link reads "[]".
+    if not info or not link or link:find("|h[]|h", 1, true) then
         return false
     end
     local rated, problem = self.rater:Rate(link)
