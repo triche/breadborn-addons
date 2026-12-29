@@ -10,4 +10,5 @@ RecipeData.lua
 VendorData.lua
 Recipes.lua
 Vendors.lua
+Costs.lua
 Core.lua
