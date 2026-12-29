@@ -5,10 +5,14 @@
 ## Author: triche
 ## Version: 1.0.0
 ## SavedVariables: CraftingProfitDB
+## SavedVariablesPerCharacter: CraftingProfitCharDB
 
 RecipeData.lua
 VendorData.lua
 Recipes.lua
 Vendors.lua
 Costs.lua
+Requests.lua
+Scan.lua
 Core.lua
+Chat.lua
