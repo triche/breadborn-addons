@@ -138,9 +138,11 @@ To test the scanning code outside the game, run `lua UpgradeFinder/tools/scan_te
 
 ## Game client versions
 
-Every addon's `.toc` file lists the current WoW: Forever live client, plus the beta client while it's ahead. After a patch, run `python3 tools/update_interface.py` to update them all from Blizzard's version service.
+Every addon's `.toc` file lists the current WoW: Forever live client, plus the beta client while it's ahead. After a patch, run `python3 tools/update_interface.py` to update them all from Blizzard's version service, and `python3 tools/check_api.py` to see whether the game dropped anything the addons use.
 
-This only stops the game from marking the addons as out of date. It doesn't test them against the new client.
+The first only stops the game from marking the addons as out of date. Neither tests them against the new client.
+
+For everything else a patch can affect, such as recipe data and stat weights, follow the [update-addons skill](.github/skills/update-addons/SKILL.md). Coding agents that support skills, such as GitHub Copilot, can do most of it if you ask them to update the addons.
 
 ## License
 
