@@ -71,6 +71,7 @@ function Scan:Finish(problem)
     self:SetPhase("done")
 end
 
+-- Without a problem, it can be continued.
 function Scan:Stop(problem)
     if self.phase ~= "done" then
         ns.CancelRequest()
@@ -188,15 +189,20 @@ end
 -- Second pass ------------------------------------------------------------------
 
 -- Finds the unread listing that matters most: one the best craft relies on for its first craft, or else for later ones.
--- Returns its item, and how many are still unread.
+-- A craft the player opened goes before everything else. Returns the item, how many are still unread, and whether it's for
+-- the opened craft.
 function Scan:FindUnread()
     local best, bestScore, bestIsFirst
+    local forOpened
     local unread, numUnread = {}, 0
     for _, result in ipairs(self.results) do
         local wanted, score = self.isWanted(result)
         if wanted then
             for _, offer in ipairs({ result.usual or false, result.limited or false }) do
                 for itemID in pairs(offer and offer.unchecked or {}) do
+                    if result.recipe.id == self.opened and not (forOpened and forOpened < itemID) then
+                        forOpened = itemID
+                    end
                     if not unread[itemID] then
                         unread[itemID] = true
                         numUnread = numUnread + 1
@@ -210,15 +216,15 @@ function Scan:FindUnread()
             end
         end
     end
-    return best, numUnread
+    return forOpened or best, numUnread, forOpened ~= nil
 end
 
 -- Reads one listing after another until everything worth listing is certain. It can be called again after the settings
 -- change, and then only reads what's new.
 function Scan:CheckNext()
-    local itemID, numUnread = self:FindUnread()
+    local itemID, numUnread, isForOpened = self:FindUnread()
     self.numToCheck = numUnread
-    if not itemID or self.numChecks >= MOST_CHECKS then
+    if not itemID or self.numChecks >= MOST_CHECKS and not isForOpened then
         self:Finish()
         return
     end
@@ -254,10 +260,25 @@ function Scan:Reevaluate(itemID)
     end
 end
 
--- Looks again at what needs checking, after the settings have changed.
+-- Looks again at what needs checking, after a pause or a change of settings.
 function Scan:Continue()
     if self.phase == "done" and not self.problem then
         self.numChecks = 0
+        self:CheckNext()
+    end
+end
+
+-- Leaves the request limit to Blizzard's own buy page. Continue picks up where this left off.
+function Scan:Pause()
+    if self.phase == "checking" then
+        self:Stop()
+    end
+end
+
+-- Checks a craft before any other, even past the usual limit on checks.
+function Scan:CheckCraft(recipeID)
+    self.opened = recipeID
+    if self.phase == "done" and not self.problem then
         self:CheckNext()
     end
 end

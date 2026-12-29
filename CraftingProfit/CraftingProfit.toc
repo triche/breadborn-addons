@@ -7,6 +7,9 @@
 ## SavedVariables: CraftingProfitDB
 ## SavedVariablesPerCharacter: CraftingProfitCharDB
 
+Libs\LibStub\LibStub.lua
+Libs\LibAHTab\LibAHTab.lua
+
 RecipeData.lua
 VendorData.lua
 Recipes.lua
@@ -15,4 +18,4 @@ Costs.lua
 Requests.lua
 Scan.lua
 Core.lua
-Chat.lua
+Tab.lua

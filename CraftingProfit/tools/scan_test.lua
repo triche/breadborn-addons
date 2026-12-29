@@ -515,7 +515,128 @@ end
 
 function tests.works_with_no_recipes()
     Equal(ScanAll(), "")
-    Contains(ns.GetStatus(), "0 profitable crafts from 0 recipes.")
+    local _, message = ns.GetStatus()
+    Contains(message, "doesn't know any recipes")
+end
+
+-- The rows of the list, such as "craft 1; .201 x2 for 50".
+local function Rows()
+    local texts = {}
+    for i, row in ipairs(ns.GetRows()) do
+        local text = row.kind
+        if row.kind == "craft" then
+            text = "craft " .. row.item .. (row.isOpened and " open" or "") .. (row.onlyWithStock and " stock only" or "")
+        elseif row.kind == "ingredient" then
+            text = ("%s%d x%d for %d%s"):format(("."):rep(row.depth), row.item, row.count, row.cost,
+                row.canOpen and "" or " fixed")
+        elseif row.amount then
+            text = text .. " " .. row.amount
+        end
+        texts[i] = text
+    end
+    return table.concat(texts, "; ")
+end
+
+function tests.opening_a_craft_shows_its_ingredients()
+    Learn(1, { 201, 2, 202, 1 }, { vendorPays = 90 })
+    Learn(201, { 301, 3 })
+    Learn(2, { 301, 1 }, { binds = true, vendorPays = 50 })
+    ns.VENDOR_PRICES[202] = { 5, 1 }
+    game.owned = { [301] = 4 }
+    Sell(1, { 200, 4 })
+    Sell(201, { 90, 9 })
+    Sell(301, { 10, 90 })
+    ScanAll()
+    -- Item 201 sells for 90 and costs 30, so it's worth listing too.
+    Equal(Rows(), "heading; craft 1; craft 201; heading; craft 2", "closed")
+    ns.ToggleCraft(1)
+    Run(5)
+    Equal(Rows(), "heading; craft 1 open; .201 x2 for 60 fixed; ..301 x6 for 60; .202 x1 for 5 fixed; savings 40; "
+        .. "fallback 90; craft 201; heading; craft 2", "open")
+    local rows = ns.GetRows()
+    Equal(rows[4].have, 4, "have")
+    Equal(rows[2].forSale, 4, "for sale")
+    Equal(rows[#rows].forSale, nil, "for sale, for the vendor")
+    ns.ToggleCraft(1)
+    Equal(Rows(), "heading; craft 1; craft 201; heading; craft 2", "closed again")
+end
+
+function tests.shows_the_vendor_stock_line_even_when_closed()
+    Learn(1, { 201, 1 })
+    Learn(2, { 202, 1 })
+    Sell(1, { 100, 9 })
+    Sell(2, { 90, 9 })
+    Sell(201, { 50, 9 })
+    CraftingProfitDB = { limitedStock = {
+        [201] = { 5, 1, stock = 2, vendor = "Ann", zone = "Town" },
+        [202] = { 5, 1, stock = 2, vendor = "Ann", zone = "Town" }, -- Not on the auction house at all.
+    } }
+    ScanAll()
+    Equal(Rows(), "heading; craft 1; stock; craft 2 stock only", "closed")
+    ns.ToggleCraft(1)
+    ns.ToggleCraft(2)
+    Run(5)
+    Equal(Rows(), "heading; craft 1 open; stock; .201 x1 for 50; stockTitle; .201 x1 for 5 fixed; "
+        .. "craft 2 open stock only; .202 x1 for 5 fixed", "open")
+end
+
+function tests.opening_a_craft_checks_it_past_the_limit()
+    for item = 1, 45 do
+        Learn(item, { 1000 + item, 2 })
+        Sell(item, { 1000 + item, 5 })
+        Sell(1000 + item, { 10, 50 })
+    end
+    ScanAll(120)
+    local last = ns.GetLists()[45]
+    Equal(last.usual.estimated, true, "unchecked at first")
+    local requests = #game.log
+    ns.ToggleCraft(last.result.recipe.id)
+    Run(20)
+    Equal(ns.GetLists()[45].usual.estimated, false, "checked once opened")
+    Equal(#game.log, requests + 1, "requests")
+end
+
+function tests.pausing_leaves_the_requests_to_someone_else()
+    for item = 1, 6 do
+        Learn(item, { 1000 + item, 2 })
+        Sell(item, { 1000 + item, 5 })
+        Sell(1000 + item, { 10, 50 })
+    end
+    ns.Scan()
+    Run(1.5)
+    assert(ns.IsScanning())
+    ns.PauseScan()
+    local requests = #game.log
+    Run(10)
+    Equal(#game.log, requests, "requests while paused")
+    Equal(ns.GetScan().problem, nil, "problem")
+    ns.ContinueScan()
+    Run(20)
+    for _, entry in ipairs((ns.GetLists())) do
+        Equal(entry.usual.estimated, false, "estimated")
+    end
+end
+
+function tests.knows_how_to_open_an_ingredient()
+    Learn(1, { 201, 2, 202, 1 })
+    ns.VENDOR_PRICES[202] = { 5, 1 }
+    Sell(1, { 100, 4 })
+    Sell(201, { 30, 5, 10, 50 })
+    ScanAll()
+    local result = ns.GetSearchResult(201)
+    Equal(result.itemKey.itemID, 201, "item")
+    Equal(result.minPrice, 10, "price")
+    Equal(ns.GetSearchResult(202), nil, "not for sale")
+end
+
+function tests.explains_an_empty_list()
+    Learn(1, { 201, 2 })
+    local status, message = ns.GetStatus()
+    Equal(status, "", "status")
+    Contains(message, "Press Scan")
+    ScanAll()
+    status, message = ns.GetStatus()
+    Contains(message, "No profitable crafts")
 end
 
 function tests.remembers_settings()

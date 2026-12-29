@@ -7,6 +7,7 @@ local _, ns = ...
 
 local CUT_PERCENT = 5
 local MOST_CRAFTS = 99
+ns.MOST_CRAFTS = MOST_CRAFTS
 
 local Costs = {}
 Costs.__index = Costs

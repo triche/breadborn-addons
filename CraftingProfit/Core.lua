@@ -8,6 +8,7 @@ local DEFAULTS = { margin = 0, maxCost = 0 }
 ns.settings = CopyTable(DEFAULTS)
 
 local isOpen = false
+local opened = {} -- [recipe] = true for crafts whose ingredients are shown.
 local scan -- The latest one, or nil. It's forgotten when the auction house closes, since prices go out of date.
 
 local function Notify()
@@ -92,6 +93,85 @@ function ns.GetLists()
     return auctions, vendors
 end
 
+-- Rows ---------------------------------------------------------------------------
+
+-- Adds a row for each ingredient, with the ones needed to craft it below it.
+local function AddIngredients(rows, nodes, depth)
+    for _, node in ipairs(nodes) do
+        local fromAuction = false
+        for _, part in ipairs(node.parts or {}) do
+            fromAuction = fromAuction or part.source == "auction"
+        end
+        rows[#rows + 1] = {
+            kind = "ingredient", depth = depth,
+            item = node.item, count = node.count, cost = math.ceil(node.cost - 0.0001),
+            have = scan.market.owned[node.item] or 0,
+            parts = node.parts, crafts = node.crafts, fromSpare = node.fromSpare,
+            canOpen = fromAuction and scan.keys[node.item] ~= nil,
+        }
+        if node.ingredients then
+            AddIngredients(rows, node.ingredients, depth + 1)
+        end
+    end
+end
+
+local function AddDetails(rows, summary)
+    AddIngredients(rows, summary.offer.ingredients, 1)
+    if summary.offer.savings > 0 then
+        rows[#rows + 1] = { kind = "savings", amount = summary.offer.savings }
+    end
+end
+
+local function AddCrafts(rows, title, entries)
+    if #entries == 0 then
+        return
+    end
+    rows[#rows + 1] = { kind = "heading", text = ("%s (%d)"):format(title, #entries) }
+    for _, entry in ipairs(entries) do
+        local recipe = entry.result.recipe
+        local isOpened = opened[recipe.id] or false
+        rows[#rows + 1] = {
+            kind = "craft", recipe = recipe, item = recipe.item, count = recipe.made, isOpened = isOpened,
+            forSale = not entry.toVendor and (scan.forSale[recipe.item] or 0) or nil,
+            income = entry.income, summary = entry.usual or entry.limited, onlyWithStock = not entry.usual,
+        }
+        if entry.usual and entry.limited then
+            rows[#rows + 1] = { kind = "stock", recipe = recipe, summary = entry.limited }
+        end
+        if isOpened then
+            if entry.usual then
+                AddDetails(rows, entry.usual)
+            end
+            if entry.limited then
+                if entry.usual then
+                    rows[#rows + 1] = { kind = "stockTitle" }
+                end
+                AddDetails(rows, entry.limited)
+            end
+            if entry.vendorIncome then
+                rows[#rows + 1] = { kind = "fallback", amount = entry.vendorIncome }
+            end
+        end
+    end
+end
+
+-- Everything the list shows, from top to bottom.
+function ns.GetRows()
+    local rows = {}
+    local auctions, vendors = ns.GetLists()
+    AddCrafts(rows, "Sell on the auction house", auctions)
+    AddCrafts(rows, "Sell to a vendor", vendors)
+    return rows
+end
+
+function ns.ToggleCraft(recipeID)
+    opened[recipeID] = not opened[recipeID] or nil
+    if opened[recipeID] and scan then
+        scan:CheckCraft(recipeID)
+    end
+    Notify()
+end
+
 -- For the scan: whether to check a craft's ingredients, and how soon. Auctions come first, since vendors pay little.
 local function IsWanted(result)
     local entry = Describe(result)
@@ -113,6 +193,7 @@ end
 
 function ns.Scan()
     if isOpen and not ns.IsScanning() then
+        opened = {}
         scan = ns.StartScan(IsWanted, Notify)
         Notify()
     end
@@ -125,12 +206,30 @@ function ns.StopScanning()
     end
 end
 
+-- What Blizzard's buy page needs to open an item, or nil if it wasn't for sale.
+function ns.GetSearchResult(itemID)
+    local listings = scan and scan.market.listings[itemID]
+    if listings and listings[1] and scan.keys[itemID] then
+        return { itemKey = scan.keys[itemID], minPrice = listings[1].price }
+    end
+end
+
+function ns.PauseScan()
+    if scan then
+        scan:Pause()
+    end
+end
+
+function ns.ContinueScan()
+    if scan then
+        scan:Continue()
+    end
+end
+
 function ns.SetSetting(name, value)
     if ns.settings[name] ~= value then
         ns.settings[name] = value
-        if scan then
-            scan:Continue() -- A lower margin can make more crafts worth checking.
-        end
+        ns.ContinueScan() -- A lower margin can make more crafts worth checking.
         Notify()
     end
 end
@@ -139,17 +238,21 @@ local function Count(number, noun)
     return ("%d %s%s"):format(number, noun, number == 1 and "" or "s")
 end
 
+-- Returns the status line, and a message for the empty list or nil if it isn't empty.
 function ns.GetStatus()
     if not scan then
-        return "Press Scan to look for profitable crafts."
+        return "", "Press Scan to look for profitable crafts."
     end
     local recipes = Count(#scan.recipes, "recipe")
     if scan.phase == "loading" or scan.phase == "prices" then
-        return ("Getting prices for %s..."):format(recipes)
+        return ("Getting prices for %s..."):format(recipes), "Scanning..."
     elseif scan.phase == "working out" then
-        return ("Working out costs for %s..."):format(recipes)
+        return ("Working out costs for %s..."):format(recipes), "Scanning..."
+    elseif #scan.recipes == 0 then
+        return "", "This character doesn't know any recipes that make something."
     end
     local auctions, vendors = ns.GetLists()
+    local message = #auctions + #vendors == 0 and "No profitable crafts found." or nil
     local parts = { ("%s from %s."):format(Count(#auctions + #vendors, "profitable craft"), recipes) }
     if scan.phase == "checking" then
         parts[#parts + 1] = ("Checking ingredient prices, %d to go..."):format(scan.numToCheck)
@@ -165,7 +268,7 @@ function ns.GetStatus()
     if scan.problem then
         parts[#parts + 1] = ("|cffff8040Incomplete: %s.|r"):format(scan.problem)
     end
-    return table.concat(parts, " ")
+    return table.concat(parts, " "), message
 end
 
 local events = CreateFrame("Frame")
