@@ -1,9 +1,10 @@
 # Breadborn Addons
 
-Five small addons for World of Warcraft: Forever. Install any or all of them. Each works on its own, except UpgradeFinder, which needs QualityRating.
+Six small addons for World of Warcraft: Forever. Install any or all of them. Each works on its own, except UpgradeFinder, which needs QualityRating.
 
 | Addon | What it does |
 | --- | --- |
+| [CraftingProfit](#craftingprofit) | Finds things you can craft that sell for more than their ingredients cost |
 | [CraftingThresholds](#craftingthresholds) | Shows the skill levels where a recipe turns yellow, green and gray |
 | [ItemLevelTooltip](#itemleveltooltip) | Shows an item's item level in its tooltip |
 | [QualityRating](#qualityrating) | Rates gear for your spec and compares it with what you're wearing |
@@ -22,6 +23,39 @@ If the game isn't in the default location, add your AddOns folder in quotes to t
 To install by hand, or only some of them, copy the addon folders into `_forever_/Interface/AddOns`, keeping the folder names as they are.
 
 Restart the game after installing a new addon, or one whose `.toc` file changed. For other updates, `/reload` is enough.
+
+## CraftingProfit
+
+Adds a **Crafting** tab to the auction house that finds things your character can craft for less than they sell for. It counts ingredients from the auction house, from vendors, and ones you can craft yourself, whichever is cheapest.
+
+Fill in what you want and press **Scan** or Enter:
+
+- **Margin:** the least profit you want from one craft, after the auction house's 5% cut. Leave it blank for any profit.
+- **Max cost per craft:** the most you'd spend on ingredients. Leave it blank for no limit.
+
+Click a craft to see its ingredients, how many you have, and where to get each one. Click an auction house ingredient to open it on Blizzard's own buy page. Your settings are saved per character.
+
+What the list tells you:
+
+- **For sale** is how many are listed right now. It's gray for one or two, since a single overpriced listing can look like a big profit.
+- **Can make** is how many you could craft before the ingredients get too expensive for your margin.
+- **With vendor stock** is a second margin, for ingredients that a vendor only has a few of. The ingredient list says which vendor and where.
+- **Sell to a vendor** lists crafts that a vendor pays more for than they cost, including items that bind to you. The margin doesn't apply to these.
+- `~` means a price hasn't been checked yet, so the craft may cost more. Opening the craft checks it.
+
+Good to know:
+
+- **A listed price isn't a sale.** It has no price history, so it can't tell whether an item actually sells. Try one before making ten.
+- The deposit isn't counted. You get it back when an item sells, but lose it each time an auction expires.
+- It assumes the 5% cut of a faction auction house. Neutral ones are reported to keep 15%.
+- Ingredients you already have still count at full price, because you could sell them. It shows how much they'd save you.
+- It knows the common vendor ingredients, and learns prices and limited stock from every vendor you open. Those are shared by all your characters.
+- Crafts with a cooldown show how long it is, and are never counted on for making other ingredients.
+- Items that get random stats when crafted are only listed for selling to a vendor.
+
+It only scans when you ask. A scan first gets the lowest price of everything you might need, up to 100 items per request, then reads the real listings for the crafts that could be worth it.
+
+`RecipeData.lua` and `VendorData.lua` are generated from the game's data on [wago.tools](https://wago.tools). To update them after a patch, run `python3 CraftingProfit/tools/gen_data.py`. To test the math and the scan outside the game, run `lua CraftingProfit/tools/profit_test.lua` and `lua CraftingProfit/tools/scan_test.lua`. The tab uses the same two included libraries as UpgradeFinder.
 
 ## CraftingThresholds
 
@@ -110,4 +144,4 @@ This only stops the game from marking the addons as out of date. It doesn't test
 
 ## License
 
-[MIT](LICENSE). The libraries in `UpgradeFinder/Libs` have their own licenses.
+[MIT](LICENSE). The libraries in each addon's `Libs` folder have their own licenses.
