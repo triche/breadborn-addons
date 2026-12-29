@@ -1,0 +1,13 @@
+## Interface: 16001, 16002
+## Title: CraftingProfit
+## Notes: Finds things you can craft that sell for more than their ingredients cost.
+## IconTexture: Interface\Icons\INV_Hammer_20
+## Author: triche
+## Version: 1.0.0
+## SavedVariables: CraftingProfitDB
+
+RecipeData.lua
+VendorData.lua
+Recipes.lua
+Vendors.lua
+Core.lua
