@@ -127,6 +127,7 @@ New item effects may also need `QualityRating/Stats.lua`, which reads stats from
 lua CraftingProfit/tools/profit_test.lua
 lua CraftingProfit/tools/scan_test.lua
 lua UpgradeFinder/tools/scan_test.lua
+lua QualityRating/tools/tooltip_test.lua
 ```
 
 These use a fake game, so they catch mistakes in our code but can't see what Blizzard changed. Only step 7 can.
@@ -145,7 +146,7 @@ Commit the changes, but don't push yet. Then ask the user to:
 | All | None are marked out of date in the addon menu, and each has an icon |
 | ItemLevelTooltip | Gear tooltips end with the item level |
 | CraftingThresholds | Hovering a recipe shows where it turns yellow, green and gray, matching its current color |
-| QualityRating | Gear tooltips show a rating, `/qr` opens the settings, and plain stats don't cause "Has effects the rating doesn't count" |
+| QualityRating | Gear tooltips show a rating, `/qr` opens the settings, and plain stats don't cause "Has effects the rating doesn't count". With an "of the ..." item worn, the Equipped window next to another item shows the same rating as hovering the worn item itself. |
 | ShinyThings | Quest objects sparkle. If they show an outline instead, `/shiny outlines` fixes it. |
 | UpgradeFinder | A scan of all slots finishes without "Incomplete". Two results match their tooltips. Clicking one opens it on the buy page. |
 | CraftingProfit | A scan with a 10s margin finishes without "Incomplete". For one craft, the ingredient costs match the Buy tab. |

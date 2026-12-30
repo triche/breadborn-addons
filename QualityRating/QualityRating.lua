@@ -388,7 +388,13 @@ local function GetTooltipItem(tooltip, data)
             return link
         end
     end
-    local link = data and (data.hyperlink or data.id)
+    if not data then
+        return nil
+    end
+    -- The "Equipped" comparison tooltips have no GetItem, only the worn item's GUID. An item ID alone won't do for those:
+    -- random endings like "of the Owl" are only in the link, so the item would seem to have no stats.
+    local guid = data.guid
+    local link = guid and not IsSecret(guid) and C_Item.GetItemLinkByGUID(guid) or data.hyperlink or data.id
     if link and not IsSecret(link) then
         return link
     end
